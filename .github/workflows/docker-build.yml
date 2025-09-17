@@ -29,6 +29,14 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      # Convert repository name to lowercase for Docker registry compatibility
+      - name: Set lowercase repository name
+        id: repo-name
+        run: |
+          REPO_NAME_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          echo "repository=${REPO_NAME_LOWER}" >> $GITHUB_OUTPUT
+          echo "🔧 Repository name set to: ${REPO_NAME_LOWER}"
+
       # Validate Dockerfiles exist
       - name: Validate Dockerfiles
         run: |
@@ -66,7 +74,7 @@ jobs:
           file: ./Dockerfile
           context: .
           push: true
-          tags: ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+          tags: ghcr.io/${{ steps.repo-name.outputs.repository }}:${{ github.ref_name }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           labels: |
@@ -82,7 +90,7 @@ jobs:
           file: ${{ hashFiles('Dockerfile.staging') != '' && './Dockerfile.staging' || './Dockerfile' }}
           context: .
           push: true
-          tags: ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+          tags: ghcr.io/${{ steps.repo-name.outputs.repository }}:${{ github.ref_name }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           labels: |
@@ -98,7 +106,7 @@ jobs:
           file: ${{ hashFiles('Dockerfile.dev') != '' && './Dockerfile.dev' || './Dockerfile' }}
           context: .
           push: true
-          tags: ghcr.io/${{ github.repository }}:dev-${{ github.sha }}
+          tags: ghcr.io/${{ steps.repo-name.outputs.repository }}:dev-${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           labels: |
@@ -115,13 +123,13 @@ jobs:
           
           if [[ "${{ github.ref }}" == "refs/heads/development" ]]; then
             echo "**Environment:** Development" >> $GITHUB_STEP_SUMMARY
-            echo "**Image:** \`ghcr.io/${{ github.repository }}:dev-${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+            echo "**Image:** \`ghcr.io/${{ steps.repo-name.outputs.repository }}:dev-${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
           elif [[ "${{ github.ref }}" == refs/tags/*-alpha ]]; then
             echo "**Environment:** Staging" >> $GITHUB_STEP_SUMMARY
-            echo "**Image:** \`ghcr.io/${{ github.repository }}:${{ github.ref_name }}\`" >> $GITHUB_STEP_SUMMARY
+            echo "**Image:** \`ghcr.io/${{ steps.repo-name.outputs.repository }}:${{ github.ref_name }}\`" >> $GITHUB_STEP_SUMMARY
           elif [[ "${{ github.ref }}" == refs/tags/v*.*.* ]]; then
             echo "**Environment:** Production" >> $GITHUB_STEP_SUMMARY
-            echo "**Image:** \`ghcr.io/${{ github.repository }}:${{ github.ref_name }}\`" >> $GITHUB_STEP_SUMMARY
+            echo "**Image:** \`ghcr.io/${{ steps.repo-name.outputs.repository }}:${{ github.ref_name }}\`" >> $GITHUB_STEP_SUMMARY
           fi
           
           echo "" >> $GITHUB_STEP_SUMMARY
